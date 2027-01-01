@@ -33,6 +33,8 @@ spec:
           cpu: {}
           memory: {}
           load: {}
+          disk: {}
+          network: {}
     processors:
       memory_limiter:
         check_interval: 1s
