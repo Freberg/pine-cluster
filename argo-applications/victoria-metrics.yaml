@@ -1,0 +1,60 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: victoria-metrics-single
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://victoriametrics.github.io/helm-charts/
+      chart: victoria-metrics-single
+      targetRevision: 0.54.0
+      helm:
+        values: |
+          retentionPeriod: 90d
+          server:
+            persistentVolume:
+              enabled: true
+              storageClassName: longhorn-single-replica
+              size: 5Gi
+    - repoURL: https://victoriametrics.github.io/helm-charts/
+      chart: victoria-metrics-alert
+      targetRevision: 0.56.0
+      helm:
+        values: |
+          server:
+            datasource:
+              url: http://victoria-metrics-single-server.observability.svc.cluster.local:8428
+            notifier:
+              url: http://alertmanager.observability.svc.cluster.local:9093
+            config:
+              alerts:
+                groups:
+                  - name: host-availability
+                    rules:
+                      - alert: HostMetricsMissing
+                        expr: |
+                          absent_over_time(
+                            {"system.memory.usage", state="used", "k8s.node.name"!=""}[3m]
+                          )
+                          or (
+                            max by ("k8s.node.name") (time() - timestamp({"system.memory.usage", state="used", "k8s.node.name"!=""})) > 180
+                          )
+                        for: 1m
+                        labels:
+                          severity: critical
+                        annotations:
+                          summary: 'No recent hostmetrics from node {{ index $labels "k8s.node.name" }}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      prune: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=true
+      - ServerSideApply=true
+

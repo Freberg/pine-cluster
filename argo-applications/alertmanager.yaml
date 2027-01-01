@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alertmanager
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: alertmanager
+      targetRevision: 2.6.1
+      helm:
+        releaseName: alertmanager
+        values: |
+          replicaCount: 1
+          config:
+            enabled: false
+          configmapReload:
+            enabled: false
+          persistence:
+            enabled: true
+            storageClass: longhorn-single-replica
+            accessModes:
+              - ReadWriteOnce
+            size: 50Mi
+          extraVolumes:
+            - name: alertmanager-config
+              secret:
+                secretName: alertmanager-discord
+                defaultMode: 420
+          extraVolumeMounts:
+            - name: alertmanager-config
+              mountPath: /etc/alertmanager/discord
+              readOnly: true
+          extraArgs:
+            config.file: /etc/alertmanager/discord/alertmanager.yml
+            cluster.advertise-address: "[$(POD_IP)]:9094"
+
+    - repoURL: https://github.com/freberg/pine-cluster
+      targetRevision: HEAD
+      path: infrastructure/alertmanager
+  syncPolicy:
+    automated:
+      prune: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=true
+      - ServerSideApply=true
+
