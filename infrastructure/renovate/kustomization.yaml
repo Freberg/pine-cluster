@@ -4,7 +4,7 @@ kind: Kustomization
 images:
   - name: renovate
     newName: renovate/renovate
-    newTag: 45.60.0
+    newTag: 45.61.0
 
 resources:
 - sealed-secret.yaml
