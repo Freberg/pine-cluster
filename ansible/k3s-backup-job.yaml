@@ -1,6 +1,6 @@
 - name: "Configure k3s database backups"
   hosts: pine_cluster_server
-  become: yes
+  become: true
   vars:
     backup_dir: "/mnt/ssd/k3s_backups"
     k3s_db_path: "/mnt/ssd/k3s/server/db"
@@ -37,3 +37,4 @@
         minute: "0"
         hour: "3"
         job: "/usr/local/bin/k3s-db-backup.sh > /dev/null 2>&1"
+

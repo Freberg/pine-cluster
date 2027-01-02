@@ -1,17 +1,17 @@
 - name: Armbian Node Upgrade Playbook
   hosts: pine_cluster
   become: true
-  gather_facts: yes
+  gather_facts: true
   tasks:
     - name: "Update APT package cache"
       apt:
-        update_cache: yes
+        update_cache: true
         cache_valid_time: 3600
 
     - name: "Upgrade all packages"
       apt:
         upgrade: dist
-        autoremove: yes
+        autoremove: true
         dpkg_options: 'force-confold'
 
     - name: "Check if a reboot is required"
@@ -20,7 +20,8 @@
       register: reboot_required_file
       changed_when: false
 
-    - name: "Reboot the node if required"
-      reboot:
-        reboot_timeout: 600
+    - name: "Print reboot status"
+      debug:
+        msg: "Reboot required"
       when: reboot_required_file.stat.exists
+

@@ -1,7 +1,7 @@
 - name: "Install prerequisites on all cluster nodes"
   hosts: pine_cluster
   tags: common
-  become: yes
+  become: true
   tasks:
     - name: "Install prerequisites packages"
       apt:
@@ -14,7 +14,7 @@
 - name: "Prepare storage nodes"
   hosts: pine_cluster_storage
   tags: storage
-  become: yes
+  become: true
   tasks:
     - name: "Install storage node prerequisites packages"
       apt:
@@ -29,13 +29,13 @@
 
 - name: "Prepare master nodes"
   hosts: pine_cluster_server
-  become: yes
+  become: true
   tasks:
     - name: "Set GOMEMLIMIT for k3s"
       lineinfile:
         path: /etc/default/k3s
         line: "GOMEMLIMIT=1200MiB"
-        create: yes
+        create: true
         owner: root
         group: root
         mode: '0644'
@@ -43,7 +43,7 @@
 - name: "Configure log rotation"
   hosts: pine_cluster
   tags: common
-  become: yes
+  become: true
   tasks:
     - name: "Force Armbian logrotate"
       cron:
